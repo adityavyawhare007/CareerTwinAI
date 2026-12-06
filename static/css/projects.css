@@ -87,3 +87,25 @@ font-size:17px;
 font-weight:600;
 cursor:pointer;
 }
+
+/* CareerTwinAI Mobile Compatibility */
+@media (max-width: 600px) {
+    body {
+        padding: 16px;
+    }
+
+    .project-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .project-card {
+        padding: 20px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .header h1 {
+        font-size: 30px;
+    }
+}

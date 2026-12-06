@@ -128,3 +128,24 @@ transform:translateY(-3px);
 background:#0ea5e9;
 
 }
+
+/* CareerTwinAI Mobile Compatibility */
+@media (max-width: 600px) {
+    body {
+        padding: 16px;
+    }
+
+    .card {
+        padding: 20px;
+        min-width: 0;
+    }
+
+    .history-card {
+        padding: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    h1 {
+        font-size: 28px;
+    }
+}

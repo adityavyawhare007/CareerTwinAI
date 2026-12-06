@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Feedback Management | CareerTwinAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/feedback.css') }}">
+
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <a href="{{ url_for('dashboard') }}" class="brand">
+        CareerTwinAI
+    </a>
+
+    <nav>
+
+        <a href="{{ url_for('dashboard') }}">
+            Dashboard
+        </a>
+
+        <a href="{{ url_for('admin.admin_dashboard') }}">
+            Admin Dashboard
+        </a>
+
+    </nav>
+
+</header>
+
+<main class="admin-feedback-container">
+
+    <section class="page-heading">
+
+        <h1>&#128172; Feedback Management</h1>
+
+        <p>
+            Monitor user satisfaction, review suggestions
+            and respond to student feedback.
+        </p>
+
+    </section>
+
+    {% if success %}
+
+    <div class="message success-message">
+        Feedback review updated successfully.
+    </div>
+
+    {% endif %}
+
+    <section class="feedback-stat-grid">
+
+        <div class="feedback-stat">
+
+            <span>Total Feedback</span>
+
+            <strong>{{ stats.total }}</strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Pending Review</span>
+
+            <strong class="stat-yellow">
+                {{ stats.pending }}
+            </strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Reviewed</span>
+
+            <strong class="stat-green">
+                {{ stats.reviewed }}
+            </strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Responded</span>
+
+            <strong class="stat-blue">
+                {{ stats.responded }}
+            </strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Overall Experience</span>
+
+            <strong class="stat-yellow">
+
+                {% if stats.total %}
+
+                    {{ "%.2f" | format(stats.overall) }}/5
+
+                {% else %}
+
+                    N/A
+
+                {% endif %}
+
+            </strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Career Satisfaction</span>
+
+            <strong class="stat-yellow">
+
+                {% if stats.total %}
+
+                    {{ "%.2f" | format(stats.career) }}/5
+
+                {% else %}
+
+                    N/A
+
+                {% endif %}
+
+            </strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Ease of Use</span>
+
+            <strong class="stat-yellow">
+
+                {% if stats.total %}
+
+                    {{ "%.2f" | format(stats.usability) }}/5
+
+                {% else %}
+
+                    N/A
+
+                {% endif %}
+
+            </strong>
+
+        </div>
+
+        <div class="feedback-stat">
+
+            <span>Would Recommend</span>
+
+            <strong class="stat-green">
+
+                {% if stats.total %}
+
+                    {{ stats.recommend_percentage }}%
+
+                {% else %}
+
+                    N/A
+
+                {% endif %}
+
+            </strong>
+
+        </div>
+
+    </section>
+
+    <section class="feedback-card popular-feature">
+
+        <h2>&#127942; Most Useful Feature</h2>
+
+        {% if popular_feature %}
+
+        <strong>
+            {{ popular_feature.useful_feature }}
+        </strong>
+
+        <p class="muted">
+
+            Selected by {{ popular_feature.total }}
+            respondent(s).
+
+        </p>
+
+        {% else %}
+
+        <p class="muted">
+            No feature preferences submitted yet.
+        </p>
+
+        {% endif %}
+
+    
+
+        {% if feature_statistics %}
+
+        <div class="feature-statistics">
+
+            <h3>Feature Selection Statistics</h3>
+
+            {% for feature in feature_statistics %}
+
+            <div class="feature-stat-row">
+
+                <span>{{ feature.useful_feature }}</span>
+
+                <strong>
+                    {{ feature.total }}
+                    vote{% if feature.total != 1 %}s{% endif %}
+                </strong>
+
+            </div>
+
+            <div class="feature-stat-track">
+
+                <div class="feature-stat-fill"
+                     style="width: {{
+                         (feature.total / stats.total * 100)
+                         if stats.total else 0
+                     }}%;">
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+            <p class="muted">
+                Users may select multiple features.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+</section>
+
+    <section class="feedback-card">
+
+        <div class="section-heading">
+
+            <h2>Submitted Feedback</h2>
+
+            <form method="GET"
+                  action="{{ url_for('feedback.admin_feedback') }}"
+                  class="feedback-filter">
+
+                <label for="status">Filter by Status:</label>
+
+                <select id="status" name="status">
+
+                    {% for option in [
+                        'All',
+                        'Pending',
+                        'Reviewed',
+                        'Responded'
+                    ] %}
+
+                    <option value="{{ option }}"
+
+                        {% if selected_status == option %}
+                        selected
+                        {% endif %}>
+
+                        {{ option }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <button type="submit"
+                        class="secondary-button">
+
+                    Filter
+
+                </button>
+
+            </form>
+
+        </div>
+
+        <p class="muted">
+
+            Showing {{ records | length }} feedback record(s),
+            up to the latest 100 matching records.
+            Administrator responses are optional.
+
+        </p>
+
+    </section>
+
+    {% for record in records %}
+
+    <article class="feedback-card feedback-record">
+
+        <div class="section-heading">
+
+            <div>
+
+                <h2>{{ record.full_name }}</h2>
+
+                <p class="student-email">
+                    {{ record.email }}
+                </p>
+
+            </div>
+
+            <span class="status-badge {{ record.status | lower }}">
+
+                {{ record.status }}
+
+            </span>
+
+        </div>
+
+        <div class="feedback-date">
+
+            Submitted: {{ record.created_at }} UTC
+
+            <br>
+
+            Last updated: {{ record.updated_at }} UTC
+
+        </div>
+
+        <div class="individual-rating-grid">
+
+            {% set individual_ratings = [
+                ('Overall Experience', record.overall_rating),
+                ('Career Satisfaction', record.career_rating),
+                ('Ease of Use', record.usability_rating)
+            ] %}
+
+            {% for title, rating in individual_ratings %}
+
+            <div class="individual-rating">
+
+                <span>{{ title }}</span>
+
+                <div class="display-stars"
+                     aria-label="{{ rating }} out of 5 stars">
+
+                    {% for value in range(1, 6) %}
+
+                    <span class="{% if value <= rating %}
+                                 filled-star
+                                 {% else %}
+                                 empty-star
+                                 {% endif %}">
+
+                        &#9733;
+
+                    </span>
+
+                    {% endfor %}
+
+                </div>
+
+                <strong>{{ rating }}/5</strong>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="feedback-details">
+
+            <p>
+
+                <strong>Most Useful Features:</strong>
+
+                {{ record.useful_feature.replace(' | ', ', ') if record.useful_feature else 'Not specified' }}
+
+            </p>
+
+            <p>
+
+                <strong>Would Recommend:</strong>
+
+                {{ record.recommend }}
+
+            </p>
+
+        </div>
+
+        <div class="student-suggestion">
+
+            <h3>Student Suggestions</h3>
+
+            <p>{{ record.suggestions or 'No suggestions provided.' }}</p>
+
+        </div>
+
+        {% if record.status == 'Responded' %}
+
+        <div class="admin-reply">
+
+            <h3>Current Administrator Response</h3>
+
+            <p>{{ record.admin_response }}</p>
+
+            {% if record.reviewed_at %}
+
+            <small>
+                Responded on: {{ record.reviewed_at }} UTC
+            </small>
+
+            {% endif %}
+
+        </div>
+
+        {% elif record.status == 'Reviewed' %}
+
+        <p class="muted">
+
+            Reviewed on: {{ record.reviewed_at }} UTC
+
+        </p>
+
+        {% endif %}
+
+        <div class="review-section">
+
+            <h3>Review and Respond</h3>
+
+            {% if record.status == 'Pending' %}
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'feedback.review_feedback',
+                      feedback_id=record.id
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="review">
+
+                <button type="submit"
+                        class="secondary-button">
+
+                    &#10003; Mark as Reviewed
+
+                </button>
+
+            </form>
+
+            {% endif %}
+
+            <form method="POST"
+                  class="response-form"
+                  action="{{ url_for(
+                      'feedback.review_feedback',
+                      feedback_id=record.id
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="respond">
+
+                <label for="response_{{ record.id }}">
+
+                    Administrator Response (Optional)
+
+                </label>
+
+                <textarea id="response_{{ record.id }}"
+                          name="admin_response"
+                          rows="3"
+                          maxlength="1000"
+                          required
+                          placeholder="Thank you for your valuable feedback...">{{ record.admin_response or '' }}</textarea>
+
+                <small class="muted">
+
+                    This response will be visible to the
+                    student on their feedback page.
+
+                </small>
+
+                <div class="response-actions">
+
+                    <button type="submit"
+                            class="primary-button">
+
+                        {% if record.status == 'Responded' %}
+
+                            Update Response
+
+                        {% else %}
+
+                            Send Response
+
+                        {% endif %}
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </article>
+
+    {% else %}
+
+    <section class="feedback-card empty-feedback">
+
+        <h2>No Feedback Found</h2>
+
+        <p class="muted">
+
+            {% if selected_status == 'All' %}
+
+                Submitted student feedback will appear here.
+
+            {% else %}
+
+                No feedback matches the selected status.
+
+            {% endif %}
+
+        </p>
+
+    </section>
+
+    {% endfor %}
+
+    <a href="{{ url_for('admin.admin_dashboard') }}"
+       class="secondary-button">
+
+        Back to Admin Dashboard
+
+    </a>
+
+</main>
+
+<footer>
+
+    CareerTwinAI | Administrator Feedback Management
+
+</footer>
+
+</body>
+
+</html>

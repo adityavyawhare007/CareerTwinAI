@@ -1,0 +1,12 @@
+<div class="result-card">
+<h3>Job Market Insights</h3>
+<p>{{ market.demand }}</p>
+<p>{{ market.india }} <a style="color:#38bdf8" href="{{ market.india_source }}" target="_blank" rel="noopener noreferrer">India source (PIB)</a></p>
+<p>{{ market.outlook }}</p>
+<p>{{ market.scope }} <a style="color:#38bdf8" href="{{ market.source_url }}" target="_blank" rel="noopener noreferrer">BLS source</a></p>
+<h3 style="margin-top:18px">Explore jobs in India</h3>
+<p>Search links, not verified live vacancy counts.</p>
+{% for label, link in market.job_links.items() %}
+<a style="color:#38bdf8;margin-right:16px" href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+{% endfor %}
+</div>

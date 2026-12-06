@@ -2,6 +2,7 @@
 <html>
 
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <meta charset="UTF-8">
 
@@ -12,6 +13,18 @@ href="{{ url_for('static',filename='css/settings.css') }}">
 
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
 rel="stylesheet">
+
+
+
+<style id="secure-logout-visibility">
+    button.logout-btn,
+    button.secure-logout,
+    form[action$="/logout"] button {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        cursor: pointer;
+    }
+</style>
 
 </head>
 
@@ -65,15 +78,13 @@ Open History
 
 <p>Logout securely from Career Twin AI.</p>
 
-<a href="/logout">
-
+<form method="POST" action="/logout" style="display:inline; margin:0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <button class="logout">
 
 Logout
 
-</button>
-
-</a>
+</button></form>
 
 </div>
 

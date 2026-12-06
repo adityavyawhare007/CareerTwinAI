@@ -739,3 +739,37 @@ nav a{
 }
 
 }
+
+/* CareerTwinAI Mobile Compatibility */
+@media (max-width: 600px) {
+    .hero-image {
+        width: min(320px, 100%);
+        height: auto;
+        aspect-ratio: 1 / 1;
+    }
+
+    .hero-left h1 {
+        font-size: 36px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .hero-buttons {
+        flex-wrap: wrap;
+    }
+
+    .features h2,
+    .about h2 {
+        font-size: 32px;
+    }
+
+    .feature-card {
+        padding: 24px 20px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .stat {
+        padding: 24px;
+    }
+}

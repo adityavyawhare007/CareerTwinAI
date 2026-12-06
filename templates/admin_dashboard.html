@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | CareerTwinAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin.css') }}">
+
+
+
+<style id="secure-logout-visibility">
+    button.logout-btn,
+    button.secure-logout,
+    form[action$="/logout"] button {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        cursor: pointer;
+    }
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <h2>CareerTwinAI | Administration</h2>
+
+    <nav>
+
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+
+        <form method="POST" action="/logout" style="display:inline; margin:0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="secure-logout">Logout</button></form>
+
+    </nav>
+
+</header>
+
+<main>
+
+    <h1>Admin Dashboard</h1>
+
+<div style="margin: 15px 0 25px;">
+
+    <a href="{{ url_for('feedback.admin_feedback') }}"
+       style="display:inline-block;
+              background:#38bdf8;
+              color:#082f49;
+              padding:12px 20px;
+              border-radius:8px;
+              font-weight:bold;
+              text-decoration:none;">
+
+        &#128172; Feedback Management
+
+    </a>
+
+</div>
+
+
+
+    <p class="subtitle">
+        Monitor registered accounts and career assessment activity.
+    </p>
+
+    <div class="stats">
+
+        <div class="stat">
+            <span>👥</span>
+            <h2>{{ total_users }}</h2>
+            <p>Total Accounts</p>
+        </div>
+
+        <div class="stat">
+            <span>🎓</span>
+            <h2>{{ total_students }}</h2>
+            <p>Total Students</p>
+        </div>
+
+        <div class="stat">
+            <span>🛡️</span>
+            <h2>{{ total_admins }}</h2>
+            <p>Administrators</p>
+        </div>
+
+        <div class="stat">
+            <span>📊</span>
+            <h2>{{ total_assessments }}</h2>
+            <p>Career Assessments</p>
+        </div>
+
+    </div>
+
+    <div class="overview">
+
+        <section class="panel">
+
+            <h2>Most Recommended Careers</h2>
+
+            {% for career, count in top_careers %}
+
+            <div class="career-item">
+
+                <div class="career-label">
+
+                    <span>{{ career }}</span>
+
+                    <strong>{{ count }}</strong>
+
+                </div>
+
+                <div class="bar">
+
+                    <div class="bar-fill"
+                         style="width: {{ (count / top_careers[0][1] * 100)|round(2) }}%">
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <p>No assessments available.</p>
+
+            {% endfor %}
+
+        </section>
+
+        <section class="panel">
+
+            <h2>Recent Assessment Activity</h2>
+<form method="GET" class="filter-form">
+
+    <input type="hidden"
+           name="search"
+           value="{{ search }}">
+
+    <select name="career">
+
+        <option value="">All Careers</option>
+
+        {% for career in careers %}
+
+        <option value="{{ career[0] }}"
+            {% if career_filter == career[0] %}selected{% endif %}>
+
+            {{ career[0] }}
+
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    <button type="submit">Filter</button>
+
+</form>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Recommended Career</th>
+                            <th>Date and Time (UTC)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for career, date in recent_assessments %}
+
+                        <tr>
+                            <td>{{ career }}</td>
+                            <td>{{ date }}</td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="2">No records available.</td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <section class="panel">
+
+        <h2>Student Account Overview</h2>
+<form method="GET" class="filter-form">
+
+    <input type="search"
+           name="search"
+           value="{{ search }}"
+           maxlength="100"
+           placeholder="Search student name or ID">
+
+    <input type="hidden"
+           name="career"
+           value="{{ career_filter }}">
+
+    <button type="submit">Search</button>
+
+    <a href="{{ url_for('admin.admin_dashboard', career=career_filter) }}">
+        Clear
+    </a>
+
+</form>
+
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Education</th>
+                        <th>Assessments</th>
+                        <th>Role</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for student in students %}
+
+                    <tr>
+
+                        <td>{{ student[0] }}</td>
+                        <td>
+        <a class="student-link"
+           href="{{ url_for('admin.student_details', student_id=student[0]) }}">
+            {{ student[1] }}
+        </a>
+        </td>
+                        <td>{{ student[2] }}</td>
+                        <td>{{ student[3] }}</td>
+
+                        <td>
+                            <span class="badge">Student</span>
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5">No students registered.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="subtitle">
+            Showing up to 100 student accounts.
+        </p>
+
+    </section>
+
+    <footer>
+        CareerTwinAI — Authorized Administration Panel
+    </footer>
+
+</main>
+
+</body>
+
+</html>

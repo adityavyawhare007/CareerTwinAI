@@ -4,13 +4,43 @@ __pycache__/
 *.pyd
 
 venv/
+.venv/
 .env
 
 CareerTwinAI_Report.pdf
 
 reports/
+models_optimized/
 
 *.db-journal
 
 .DS_Store
 Thumbs.db
+.secret_key
+
+.env.*
+
+*.db
+
+*.db-wal
+
+*.db-shm
+
+# Production protection
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.zip
+app_pre_*.py
+*_Source_Review.txt
+TEST_RESULTS.txt
+/s
+dataset/onet/
+ml_model/
+*.bak
+*.backup
+*.log
+.pytest_cache/

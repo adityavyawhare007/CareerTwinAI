@@ -1,0 +1,266 @@
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #f1f5f9;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 5%;
+    background: #111827;
+    border-bottom: 1px solid #334155;
+}
+
+.brand {
+    color: #38bdf8;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.navbar a {
+    color: #e2e8f0;
+    text-decoration: none;
+    margin-left: 22px;
+}
+
+.container {
+    max-width: 1450px;
+    margin: auto;
+    padding: 35px 25px;
+}
+
+.hero {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.badge {
+    color: #38bdf8;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.hero h1 {
+    font-size: 38px;
+    margin: 15px 0;
+}
+
+.hero p {
+    color: #94a3b8;
+    line-height: 1.7;
+}
+
+.statistics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 28px;
+}
+
+.stat {
+    padding: 22px 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.stat strong {
+    display: block;
+    color: #38bdf8;
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.stat span {
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 22px;
+    align-items: start;
+}
+
+.panel {
+    min-width: 0;
+    padding: 24px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+
+.panel h2 {
+    margin-top: 0;
+    font-size: 22px;
+}
+
+label {
+    display: block;
+    margin: 20px 0 9px;
+    font-weight: bold;
+    color: #cbd5e1;
+}
+
+select,
+input,
+textarea {
+    width: 100%;
+    padding: 13px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    color: white;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+}
+
+select:focus,
+input:focus,
+textarea:focus,
+button:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+}
+
+.question-count {
+    color: #94a3b8;
+    font-size: 13px;
+    margin: 15px 0 8px;
+}
+
+.question-list {
+    max-height: 440px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.question-button {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 9px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    text-align: left;
+    font: inherit;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.question-button:hover,
+.question-button.active {
+    border-color: #38bdf8;
+    background: #172f48;
+}
+
+.custom-button {
+    color: #38bdf8;
+    border-color: #0284c7;
+}
+
+.answer-panel {
+    min-height: 550px;
+}
+
+.answer-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.online-badge {
+    color: #4ade80;
+    font-size: 12px;
+}
+
+#selected-question {
+    color: #38bdf8;
+    line-height: 1.5;
+}
+
+#answer {
+    padding: 22px;
+    background: #0f172a;
+    border-radius: 10px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 350px;
+}
+
+.primary-button {
+    padding: 12px 20px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 8px;
+    background: #0284c7;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.primary-button:hover {
+    background: #0369a1;
+}
+
+.primary-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.placeholder,
+.disclaimer {
+    color: #94a3b8;
+    line-height: 1.7;
+}
+
+.disclaimer {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 25px;
+}
+
+@media (max-width: 850px) {
+
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .statistics {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hero h1 {
+        font-size: 28px;
+    }
+
+    .container {
+        padding: 22px 14px;
+    }
+
+    .panel {
+        padding: 17px;
+    }
+
+}

@@ -1,5 +1,10 @@
-import pandas as pd
-import joblib
+from password_security import hash_password, verify_password
+
+from salary_data import get_salary, compare_salaries
+from job_market import market_for_report
+from io import BytesIO
+from career_engine import get_branches, get_branch_data, recommend_careers, get_career_skills, analyze_career_goal
+from learning_engine import generate_roadmap, generate_courses, generate_projects
 import sqlite3
 import os
 import re
@@ -16,15 +21,16 @@ from flask import (
 
 from pdf_generator import generate_report
 
-DATABASE = "database/career.db"
+from database_config import DATABASE, connect_database, database_connection
 
 app = Flask(__name__)
 
-# Load AI Model
-model = joblib.load("ml_model/career_model.pkl")
-encoders = joblib.load("ml_model/label_encoders.pkl")
+from security_config import configure_security
+configure_security(app)
 
-app.secret_key = "REDACTED_HISTORICAL_SECRET"
+from session_config import configure_sessions
+configure_sessions(app)
+
 
 # ===========================================
 # Career Information Database
@@ -242,7 +248,7 @@ career_roadmap = {
 
 def create_database():
 
-    connection = sqlite3.connect(DATABASE)
+    connection = connect_database()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -294,22 +300,25 @@ def login():
         email=request.form["email"]
         password=request.form["password"]
 
-        connection=sqlite3.connect(DATABASE)
+        connection=connect_database()
         cursor=connection.cursor()
 
         cursor.execute(
-            "SELECT * FROM users WHERE email=? AND password=?",
-            (email,password)
+            "SELECT * FROM users WHERE email=?",
+            (email,)
         )
 
         user=cursor.fetchone()
 
         connection.close()
 
-        if user:
+        if user and verify_password(user[5], password):
+
+            session.clear()
 
             session["user"] = user[1]
             session["email"] = user[2]
+            app.session_interface.regenerate(session)
 
             return redirect(url_for("dashboard"))
 
@@ -380,7 +389,7 @@ error="Weak password! Use 8+ characters, 1 uppercase letter & 1 number."
                 error="Passwords do not match!"
             )
 
-        connection = sqlite3.connect(DATABASE)
+        connection = connect_database()
         cursor = connection.cursor()
 
         try:
@@ -390,7 +399,7 @@ error="Weak password! Use 8+ characters, 1 uppercase letter & 1 number."
                 (full_name, email, mobile, education, password)
                 VALUES (?, ?, ?, ?, ?)
             """,
-            (full_name, email, mobile, education, password))
+            (full_name, email, mobile, education, hash_password(password)))
 
             connection.commit()
 
@@ -415,7 +424,7 @@ def dashboard():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    connection = sqlite3.connect(DATABASE)
+    connection = connect_database()
 
     cursor = connection.cursor()
 
@@ -442,7 +451,7 @@ def dashboard():
 
         WHERE email=?
 
-        ORDER BY prediction_date DESC
+        ORDER BY prediction_date DESC, id DESC
 
         LIMIT 1
         """,
@@ -480,266 +489,233 @@ def dashboard():
     )
 
 
+def assessment_page(error=None):
+    branch_data = {branch: get_branch_data(branch) for branch in get_branches()}
+    return render_template("prediction.html", branch_data=branch_data, error=error)
+
+
 @app.route("/prediction")
 def prediction():
-
     if "user" not in session:
         return redirect(url_for("login"))
+    return assessment_page()
 
-    return render_template("prediction.html")
+
+
+
+def beginner_learning_data(report):
+
+    goal = report.get("goal_analysis")
+
+    if not goal:
+        return [], [], []
+
+    learning_report = dict(
+        report,
+        career=goal["career"],
+        goal=goal["career"],
+        goal_analysis=None,
+        strengths=goal["matched"],
+        missing=goal["missing"],
+        optional=goal["optional_missing"],
+        alternatives=goal["alternatives"]
+    )
+
+    return (
+        generate_courses(learning_report),
+        generate_roadmap(learning_report),
+        generate_projects(learning_report)
+    )
+
+
+def render_beginner_guidance(report):
+
+    courses_data, roadmap_data, projects_data = beginner_learning_data(report)
+
+    return render_template(
+        "beginner_guidance.html",
+        name=report["name"],
+        branch=report["branch"],
+        goal_analysis=report.get("goal_analysis"),
+        courses=courses_data,
+        roadmap=roadmap_data,
+        projects=projects_data,
+        available_skills=report["available_skills"]
+    )
 
 
 @app.route("/predict", methods=["POST"])
 def predict():
-
     if "user" not in session:
         return redirect(url_for("login"))
 
-    # ============================
-    # Get Form Data
-    # ============================
+    branch = request.form.get("branch", "")
+    if branch not in get_branches():
+        return assessment_page("Please select a valid engineering branch."), 400
+    data = get_branch_data(branch)
+    try:
+        percentage = float(request.form.get("percentage", ""))
+        if not 0 <= percentage <= 100:
+            raise ValueError()
+    except ValueError:
+        return assessment_page("Enter a percentage between 0 and 100."), 400
 
-    education = request.form["education"]
-    percentage = int(request.form["percentage"])
-    favorite_subject = request.form["favorite_subject"]
+    selected = request.form.getlist("technical_skills")
+    if any(skill not in data["skills"] for skill in selected):
+        return assessment_page("Invalid technical skill selection."), 400
+    other = request.form.get("other_skills", "")
+    if len(other) > 300:
+        return assessment_page("Other skills must be within 300 characters."), 400
+    selected += [skill.strip() for skill in other.split(",") if skill.strip()]
+    goal = request.form.get("career_goal", "")
+    if goal and goal not in data["careers"]:
+        return assessment_page("Invalid career goal."), 400
+    if any(request.form.get(field, "") and request.form.get(field) not in data[key] for field,key in [("interest","interests"),("favorite_subject","subjects")]):
+        return assessment_page("Invalid subject or interest."), 400
+    results = recommend_careers(branch, selected, top_n=3, career_goal=goal,
+        interest=request.form.get("interest", ""), favorite_subject=request.form.get("favorite_subject", ""),
+        technical_skill_level=request.form.get("technical_skill_level", ""), experience=request.form.get("experience", ""))
+    goal_analysis = analyze_career_goal(branch, goal, selected)
 
-    programming_skill = request.form["programming_skill"]
-    communication = request.form["communication"]
-    problem_solving = request.form["problem_solving"]
+    if not results:
+        session.pop("report", None)
 
-    interest = request.form["interest"]
-    work_style = request.form["work_style"]
-
-    # ============================
-    # Dynamic Skill Analysis
-    # ============================
-
-    skill_map = {
-        "Beginner": 45,
-        "Average": 65,
-        "Good": 80,
-        "Excellent": 95
-    }
-
-    programming_score = skill_map.get(programming_skill, 70)
-    communication_score = skill_map.get(communication, 70)
-    problem_score = skill_map.get(problem_solving, 70)
-
-    # ============================
-    # Encode Data
-    # ============================
-
-    education_encoded = encoders["Education"].transform([education])[0]
-    favorite_subject_encoded = encoders["Favorite_Subject"].transform([favorite_subject])[0]
-    programming_encoded = encoders["Programming_Skill"].transform([programming_skill])[0]
-    communication_encoded = encoders["Communication"].transform([communication])[0]
-    problem_encoded = encoders["Problem_Solving"].transform([problem_solving])[0]
-    interest_encoded = encoders["Interest"].transform([interest])[0]
-    work_style_encoded = encoders["Work_Style"].transform([work_style])[0]
-
-    # ============================
-    # Create DataFrame
-    # ============================
-
-    input_data = pd.DataFrame([{
-
-        "Education": education_encoded,
-        "Percentage": percentage,
-        "Favorite_Subject": favorite_subject_encoded,
-        "Programming_Skill": programming_encoded,
-        "Communication": communication_encoded,
-        "Problem_Solving": problem_encoded,
-        "Interest": interest_encoded,
-        "Work_Style": work_style_encoded
-
-    }])
-
-    # ============================
-    # Predict
-    # ============================
-
-    probabilities = model.predict_proba(input_data)[0]
-
-    top3_index = probabilities.argsort()[-3:][::-1]
-
-    top3 = []
-
-    for index in top3_index:
-
-        career_name = encoders["Career"].inverse_transform([index])[0]
-
-        score = round(probabilities[index] * 100, 2)
-
-        top3.append({
-
-            "career": career_name,
-            "score": score
-
-        })
-
-    career = top3[0]["career"]
-    confidence = top3[0]["score"]
-
-    info = career_info.get(
-
-        career,
-
-        {
-
-            "description": "Career information not available.",
-            "salary": "N/A",
-            "skills": [],
-            "courses": []
-
-        }
-
-    )
-
-    gap = career_skill_gap.get(
-
-        career,
-
-        {
-
-            "strengths": [],
-            "missing": [],
-            "recommendation": "Keep improving your skills."
-
-        }
-
-    )
-
-    roadmap = career_roadmap.get(career, [])
-
-    # ============================
-    # Save History
-    # ============================
-
-    connection = sqlite3.connect(DATABASE)
-    cursor = connection.cursor()
-
-    cursor.execute(
-
-        """
-        INSERT INTO prediction_history
-        (email, career, confidence)
-        VALUES (?, ?, ?)
-        """,
-
-        (
-            session["email"],
-            career,
-            confidence
+        session["beginner_report"] = dict(
+            name=request.form.get("full_name", "").strip() or session["user"],
+            branch=branch,
+            goal=goal,
+            goal_analysis=goal_analysis,
+            interest=request.form.get("interest", ""),
+            favorite_subject=request.form.get("favorite_subject", ""),
+            technical_skill_level=request.form.get("technical_skill_level", ""),
+            experience=request.form.get("experience", ""),
+            available_skills=data["skills"][:8]
         )
 
+        guidance_courses = []
+        guidance_roadmap = []
+        guidance_projects = []
+
+        if goal_analysis:
+            guidance_report = dict(
+                career=goal,
+                branch=branch,
+                goal=goal,
+                goal_analysis=None,
+                strengths=goal_analysis["matched"],
+                missing=goal_analysis["missing"],
+                optional=goal_analysis["optional_missing"],
+                alternatives=goal_analysis["alternatives"],
+                interest=request.form.get("interest", ""),
+                favorite_subject=request.form.get("favorite_subject", ""),
+                technical_skill_level=request.form.get("technical_skill_level", ""),
+                experience=request.form.get("experience", "")
+            )
+
+            guidance_courses = generate_courses(guidance_report)
+            guidance_roadmap = generate_roadmap(guidance_report)
+            guidance_projects = generate_projects(guidance_report)
+
+        return render_template(
+            "beginner_guidance.html",
+            name=request.form.get("full_name", "").strip() or session["user"],
+            branch=branch,
+            goal_analysis=goal_analysis,
+            courses=guidance_courses,
+            roadmap=guidance_roadmap,
+            projects=guidance_projects,
+            available_skills=data["skills"][:8]
+        )
+
+    best = results[0]
+    career = best["Career"]
+    confidence = best["Skill Readiness"]
+
+    recommended_analysis = analyze_career_goal(
+        branch, career, selected
     )
-
-    connection.commit()
-    connection.close()
-
-    # ============================
-    # Store Report
-    # ============================
-
-    session["report"] = {
-
-        "name": session["user"],
-        "career": career,
-        "confidence": confidence,
-        "description": info["description"],
-        "salary": info["salary"],
-        "skills": info["skills"],
-        "courses": info["courses"],
-        "top3": top3,
-        "roadmap": roadmap,
-
-        "skill_analysis": [
-
-            {
-                "name": "Python",
-                "score": programming_score
-            },
-
-            {
-                "name": "Communication",
-                "score": communication_score
-            },
-
-            {
-                "name": "Problem Solving",
-                "score": problem_score
-            }
-
-        ]
-
-    }
-
-    return render_template(
-
-        "result.html",
-
-        career=career,
-        confidence=confidence,
-
-        description=info["description"],
-        salary=info["salary"],
-
-        skills=info["skills"],
-        courses=info["courses"],
-
-        top3=top3,
-
-        strengths=gap["strengths"],
-        missing=gap["missing"],
-        recommendation=gap["recommendation"],
-
-        roadmap=roadmap
-
-    )
+    top3 = [{"career": item["Career"], "score": item["Skill Readiness"]} for item in results]
+    skills = get_career_skills(best["Career Code"], career, branch)
+    missing = best["Missing Skills"]
+    strengths = best["Matched Skills"]
+    courses = ["Learn " + skill for skill in missing[:5]]
+    if not courses:
+        courses = ["Advanced practice in " + career]
+    roadmap = ["Learn " + skill for skill in missing] + ["Complete a relevant practice project", "Build a portfolio", "Explore suitable internships"]
+    recommendation = ("Focus on " + ", ".join(missing[:3]) + "." if missing else "Practice your existing skills through projects.")
+    skill_map = {"Beginner": 45, "Average": 65, "Good": 80, "Excellent": 95}
+    skill_analysis = [{"name": label, "score": skill_map.get(request.form.get(field), 65)} for field, label in [("technical_skill_level", "Technical Skills"), ("communication", "Communication"), ("problem_solving", "Problem Solving"), ("teamwork", "Teamwork"), ("leadership", "Leadership")]]
+    report = dict(name=request.form.get("full_name", "").strip() or session["user"], career=career, confidence=confidence,
+                  description=best["Description"], official_title=best["Official Title"], salary=get_salary(branch, career),
+                  salary_comparison=compare_salaries(branch, career, goal),
+                  skills=skills, courses=courses, top3=top3, roadmap=roadmap,
+                  skill_analysis=skill_analysis, strengths=strengths, missing=missing,
+                  recommendation=recommendation, goal=goal or "Not decided", branch=branch,
+                  readiness=best["Skill Readiness"], skill_match=best["Match Score"], alternatives=best["Alternative Skills"], optional=recommended_analysis["optional_missing"],
+                  reason=("Limited skill evidence: treat this as an exploratory suggestion, not a strong recommendation. " if confidence < 65 else "") + f"Matched {len(strengths)} listed skills; covered {best['Covered Groups']} of {best['Total Groups']} core skill groups. " + ("Matches your selected career goal." if goal == career else "Ranked using skills, career preference, subject and interest."))
     
+    
+    
+    
+    report["goal_analysis"] = goal_analysis
+    report["optional_known"] = recommended_analysis["optional_known"]
+    report["covered_groups"] = best["Covered Groups"]
+    report["total_groups"] = best["Total Groups"]
+
+    report.update({
+        "interest": request.form.get("interest", ""),
+        "favorite_subject": request.form.get("favorite_subject", ""),
+        "technical_skill_level": request.form.get("technical_skill_level", ""),
+        "experience": request.form.get("experience", "")
+    })
+
+
+
+
+    with database_connection() as connection:
+        connection.execute("INSERT INTO prediction_history (email, career, confidence) VALUES (?, ?, ?)", (session["email"], career, confidence))
+    session.pop("beginner_report", None)
+    session["report"] = report
+    return render_template("result.html", market=market_for_report(branch, career), learning_courses=generate_courses(report), learning_roadmap=generate_roadmap(report), learning_projects=generate_projects(report), **report)
+
 
 @app.route("/download-report")
 def download_report():
 
-    if "report" not in session:
+    if "user" not in session:
+        return redirect(url_for("login"))
+    if "beginner_report" in session:
+        from pdf_generator import generate_beginner_report
 
+        report = session["beginner_report"]
+
+        courses_data, roadmap_data, projects_data = beginner_learning_data(report)
+
+        buffer = BytesIO()
+
+        generate_beginner_report(
+            buffer,
+            report,
+            courses_data,
+            roadmap_data,
+            projects_data
+        )
+
+        buffer.seek(0)
+
+        return send_file(
+            buffer,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name="CareerTwinAI_Beginner_Guidance.pdf"
+        )
+
+    if "readiness" not in session.get("report", {}):
         return redirect(url_for("prediction"))
-
-    report = session["report"]
-
-    filename = "CareerTwinAI_Report.pdf"
-
-    generate_report(
-
-        filename=filename,
-
-        name=report["name"],
-
-        career=report["career"],
-
-        confidence=report["confidence"],
-
-        description=report["description"],
-
-        salary=report["salary"],
-
-        skills=report["skills"],
-
-        courses=report["courses"],
-
-        top3=report["top3"]
-
-    )
-
-    return send_file(
-
-        filename,
-
-        as_attachment=True,
-
-        download_name="CareerTwinAI_Report.pdf"
-
-    )
+    buffer = BytesIO()
+    generate_report(buffer, **session["report"])
+    buffer.seek(0)
+    return send_file(buffer, mimetype="application/pdf", as_attachment=True, download_name="CareerTwinAI_Report.pdf")
 
 @app.route("/history")
 def history():
@@ -748,7 +724,7 @@ def history():
 
         return redirect(url_for("login"))
 
-    connection = sqlite3.connect(DATABASE)
+    connection = connect_database()
 
     cursor = connection.cursor()
 
@@ -763,7 +739,7 @@ def history():
 
     WHERE email=?
 
-    ORDER BY prediction_date DESC
+    ORDER BY prediction_date DESC, id DESC
     """,
 
     (session["email"],)
@@ -788,66 +764,45 @@ def roadmap():
     if "user" not in session:
         return redirect(url_for("login"))
 
+    if "beginner_report" in session:
+        return render_beginner_guidance(
+            session["beginner_report"]
+        )
+
     if "report" not in session:
         return redirect(url_for("prediction"))
 
+    report = session["report"]
+
     return render_template(
         "roadmap.html",
-        roadmap=session["report"]["roadmap"],
-        career=session["report"]["career"]
+        roadmap=generate_roadmap(report),
+        career=report["career"]
     )
+
+
 @app.route("/courses")
 def courses():
 
     if "user" not in session:
         return redirect(url_for("login"))
 
-    courses_data = [
+    if "beginner_report" in session:
+        return render_beginner_guidance(
+            session["beginner_report"]
+        )
 
-        {
-            "title":"Python Advanced",
-            "description":"Master Advanced Python Programming for AI and Software Development.",
-            "rating":"★★★★★",
-            "link":"https://www.youtube.com/results?search_query=Python+Advanced+Course"
-        },
+    if "report" not in session:
+        return redirect(url_for("prediction"))
 
-        {
-            "title":"Machine Learning",
-            "description":"Learn Machine Learning using Scikit-Learn and Python.",
-            "rating":"★★★★★",
-            "link":"https://www.youtube.com/results?search_query=Machine+Learning+Course"
-        },
-
-        {
-            "title":"Data Science",
-            "description":"Complete Data Science Bootcamp with Real Projects.",
-            "rating":"★★★★★",
-            "link":"https://www.youtube.com/results?search_query=Data+Science+Course"
-        },
-
-        {
-            "title":"SQL",
-            "description":"Master SQL Database Queries from Beginner to Advanced.",
-            "rating":"★★★★☆",
-            "link":"https://www.youtube.com/results?search_query=SQL+Course"
-        },
-
-        {
-            "title":"Git & GitHub",
-            "description":"Version Control and GitHub for Professional Developers.",
-            "rating":"★★★★☆",
-            "link":"https://www.youtube.com/results?search_query=Git+GitHub+Course"
-        }
-
-    ]
+    report = session["report"]
 
     return render_template(
-
         "courses.html",
-
-        courses=courses_data
-
+        courses=generate_courses(report),
+        career=report["career"]
     )
+
 
 @app.route("/projects")
 def projects():
@@ -855,54 +810,23 @@ def projects():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    projects_data = [
+    if "beginner_report" in session:
+        return render_beginner_guidance(
+            session["beginner_report"]
+        )
 
-        {
-            "title":"House Price Prediction",
-            "difficulty":"⭐⭐⭐☆☆",
-            "duration":"2 Weeks",
-            "description":"Build an ML model to predict house prices using Python and Scikit-Learn.",
-            "link":"https://www.kaggle.com/search?q=House+Price+Prediction"
-        },
+    if "report" not in session:
+        return redirect(url_for("prediction"))
 
-        {
-            "title":"Spam Email Detection",
-            "difficulty":"⭐⭐⭐☆☆",
-            "duration":"2 Weeks",
-            "description":"Detect spam emails using Machine Learning and Natural Language Processing.",
-            "link":"https://www.kaggle.com/search?q=Spam+Detection"
-        },
-
-        {
-            "title":"Face Mask Detection",
-            "difficulty":"⭐⭐⭐⭐☆",
-            "duration":"3 Weeks",
-            "description":"Detect face masks using OpenCV and Deep Learning.",
-            "link":"https://www.kaggle.com/search?q=Face+Mask+Detection"
-        },
-
-        {
-            "title":"Resume Screening AI",
-            "difficulty":"⭐⭐⭐⭐⭐",
-            "duration":"4 Weeks",
-            "description":"Automatically screen resumes using Artificial Intelligence.",
-            "link":"https://www.kaggle.com/search?q=Resume+Screening"
-        },
-
-        {
-            "title":"Student Performance Prediction",
-            "difficulty":"⭐⭐⭐☆☆",
-            "duration":"2 Weeks",
-            "description":"Predict student academic performance using Machine Learning.",
-            "link":"https://www.kaggle.com/search?q=Student+Performance"
-        }
-
-    ]
+    report = session["report"]
 
     return render_template(
         "projects.html",
-        projects=projects_data
+        projects=generate_projects(report),
+        career=report["career"]
     )
+
+
 
 @app.route("/skill-analysis")
 def skill_analysis():
@@ -930,7 +854,7 @@ def profile():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    connection = sqlite3.connect(DATABASE)
+    connection = connect_database()
 
     cursor = connection.cursor()
 
@@ -971,7 +895,7 @@ def settings():
 
     return render_template("settings.html")
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
 
     session.clear()
@@ -979,8 +903,40 @@ def logout():
     return redirect(url_for("login"))
 
 
+
+from resume_routes import resume_bp
+
+app.register_blueprint(resume_bp)
+
+
+from chatbot_routes import chatbot_bp
+app.register_blueprint(chatbot_bp)
+
+create_database()
+
+from password_security import migrate_passwords
+migrate_passwords(DATABASE)
+
+from admin_security import initialize_admin_security, is_admin
+
+initialize_admin_security()
+
+app.jinja_env.globals["is_admin"] = is_admin
+
+from admin_routes import admin_bp
+app.register_blueprint(admin_bp)
+
+from authentication_security import configure_authentication_security
+configure_authentication_security(app)
+
+
+# User Feedback System
+from feedback_routes import feedback_bp, initialize_feedback
+
+initialize_feedback()
+app.register_blueprint(feedback_bp)
+
 if __name__ == "__main__":
 
-    create_database()
 
-    app.run(debug=True)
+    app.run(debug=False)

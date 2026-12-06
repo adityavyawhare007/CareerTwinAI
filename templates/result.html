@@ -28,21 +28,27 @@ rel="stylesheet">
 
 <h1>🤖 Career Twin AI</h1>
 
-<p>AI Career Analysis Completed Successfully</p>
+<p>Career Skill Analysis Completed Successfully</p>
+    <p><strong>Student:</strong> {{ name }}</p>
+    <p><strong>Engineering Branch:</strong> {{ branch }}</p>
 
 </div>
 
 <div class="result-card">
 
-<h3>🎯 Recommended Career</h3>
+<h3>🎯 {% if confidence < 65 %}Exploratory Career Suggestion{% else %}Recommended Career{% endif %}</h3>
 
 <h2>{{ career }}</h2>
+<p>Selected goal: {{ goal }}</p>
+    <p>{{ reason }}</p>
+    <p>Core skill groups: {{ covered_groups }} / {{ total_groups }}</p>
+    <p>Recommendations are ranked using skill coverage and preferences.</p>
 
 </div>
 
 <div class="result-card">
 
-<h3>🥇 Top 3 AI Recommendations</h3>
+<h3>🥇 Top Career Recommendations (up to 3)</h3>
 
 <table class="career-table">
 
@@ -50,7 +56,7 @@ rel="stylesheet">
 
 <th>Rank</th>
 <th>Career</th>
-<th>Confidence</th>
+<th>Core Skill Coverage</th>
 
 </tr>
 
@@ -84,13 +90,14 @@ rel="stylesheet">
 
 <div class="result-card">
 
-<h3>📈 Confidence Score</h3>
+<h3>📈 Core Skill Coverage</h3>
+<p>Percentage of listed core skill groups covered by your self-reported skills. This is not a measure of mastery or employment probability.<br>Selected skills relevant to this career: {{ skill_match }}%</p>
 
 <div class="progress">
 
 <div
 class="progress-bar"
-style="width:{{ confidence }}%;">
+data-score="{{ confidence }}">
 
 {{ confidence }}%
 
@@ -102,11 +109,78 @@ style="width:{{ confidence }}%;">
 
 <!-- ============================ -->
 
+
+{% if goal_analysis %}
+<div class="result-card">
+
+<h3>Preferred Career Analysis</h3>
+
+<h2>{{ goal_analysis.career }}</h2>
+
+<p>Core Skill Coverage: {{ goal_analysis.readiness }}%</p>
+
+<p>Covered Core Groups:
+{{ goal_analysis.covered_groups }} /
+{{ goal_analysis.total_groups }}</p>
+
+<div class="progress">
+<div class="progress-bar"
+data-score="{{ goal_analysis.readiness }}">
+{{ goal_analysis.readiness }}%
+</div>
+</div>
+
+<p><strong>Recommendation Eligibility:</strong>
+{% if goal_analysis.eligible %}
+Sufficient profile evidence
+{% else %}
+More relevant skill evidence needed
+{% endif %}
+</p>
+
+<h4>Matched Skills</h4>
+<ul>
+{% for skill in goal_analysis.matched %}
+<li>{{ skill }}</li>
+{% else %}
+<li>No matching skills selected.</li>
+{% endfor %}
+</ul>
+
+<h4>Missing Core Skills</h4>
+<ul>
+{% for skill in goal_analysis.missing %}
+<li>{{ skill }}</li>
+{% else %}
+<li>All listed core skill groups covered.</li>
+{% endfor %}
+</ul>
+
+<h4>Optional Skills to Learn</h4>
+<ul>
+{% for skill in goal_analysis.optional_missing %}
+<li>{{ skill }}</li>
+{% else %}
+<li>No outstanding optional skills.</li>
+{% endfor %}
+</ul>
+
+<h4>Known Optional Skills</h4>
+<p>{{ goal_analysis.optional_known | join(', ') or 'None' }}</p>
+
+</div>
+{% endif %}
+
+<div class="result-card">
+<h3>Known Optional Skills - Recommended Career</h3>
+<p>{{ optional_known | join(', ') or 'None' }}</p>
+</div>
+
 <div class="skill-gap">
 
 <h2>
 
-🧠 AI Skill Gap Analysis
+🧠 Skill Gap Analysis
 
 </h2>
 
@@ -145,18 +219,15 @@ style="width:{{ confidence }}%;">
 {% for item in missing %}
 
 <li>{{ item }}</li>
-
+{% else %}<li>No missing skills in this curated profile.</li>
 {% endfor %}
-
 </ul>
-
 </div>
-
 <div class="gap-box recommend">
 
 <h3>
 
-💡 AI Recommendation
+💡 Learning Recommendation
 
 </h3>
 
@@ -176,7 +247,9 @@ style="width:{{ confidence }}%;">
 
 <h3>📝 Career Description</h3>
 
+<p>Related O*NET occupational group: {{ official_title }}</p>
 <p>{{ description }}</p>
+    <p>The related occupational group may be broader than the suggested career title.</p>
 
 </div>
 
@@ -184,13 +257,13 @@ style="width:{{ confidence }}%;">
 
 <div class="result-card">
 
-<h3>🛠 Required Skills</h3>
+<h3>🛠 Career Profile Skills</h3>
 
 <ul class="list">
 
 {% for skill in skills %}
 
-<li>✅ {{ skill }}</li>
+<li>{% if skill in strengths %}✅ {{ skill }} — matched{% elif skill in optional_known %}{{ skill }} - known optional{% elif skill in optional %}{{ skill }} — optional{% elif skill in alternatives %}{{ skill }} — alternative already covered{% else %}{{ skill }} — learning gap{% endif %}</li>
 
 {% endfor %}
 
@@ -200,13 +273,14 @@ style="width:{{ confidence }}%;">
 
 <div class="result-card">
 
-<h3>📚 Recommended Courses</h3>
+<h3>📚 Suggested Learning Topics</h3>
 
 <ul class="list">
 
-{% for course in courses %}
+{% for course in learning_courses %}
 
-<li>📖 {{ course }}</li>
+<li>📖 {{ course.title }} - {{ course.priority }} ({{ course.provider }})
+    <br>{{ course.description }}</li>
 
 {% endfor %}
 
@@ -216,28 +290,97 @@ style="width:{{ confidence }}%;">
 
 </div>
 
-<div class="result-card salary-card">
 
-<h3>💰 Average Salary</h3>
+<div class="result-card salary-card" style="background:#1e293b;border:1px solid #475569;">
 
-<h2>{{ salary }}</h2>
+<h3>Estimated Annual Salary - India</h3>
+
+{% if salary_comparison %}
+{% for category in ['recommended', 'preferred'] %}
+{% set item = salary_comparison[category] %}
+
+{% if item %}
+<div style="background:#0f172a;border:1px solid #475569;
+border-radius:10px;padding:18px;margin:15px 0;">
+
+<h4 style="color:{{ '#4ade80' if category == 'recommended' else '#c4b5fd' }};font-size:16px;">
+{{ category|title }} Career
+</h4>
+
+<h3>{{ item.career }}</h3>
+
+{% if item.available %}
+
+<p>{{ item.benchmark_type }} | {{ item.sector }}</p>
+
+<div style="display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:12px;">
+
+<div style="padding:12px;background:#0f172a;border:1px solid #475569;
+border-radius:8px;">
+<p>{{ item.entry_label }}</p>
+<h3 style="color:#f8fafc;font-size:23px;">{{ item.entry_salary }}</h3>
+</div>
+
+<div style="padding:12px;background:#0f172a;border:1px solid #475569;
+border-radius:8px;">
+<p>{{ item.experienced_label }}</p>
+<h3 style="color:#f8fafc;font-size:23px;">{{ item.experienced_salary }}</h3>
+</div>
 
 </div>
 
+<p style="font-size:14px;color:#cbd5e1;margin-top:12px;">
+Source:
+<a style="color:#7dd3fc;text-decoration:underline;" href="{{ item.source_url }}" target="_blank"
+rel="noopener noreferrer">
+{{ item.source }}
+</a>
+({{ item.period }})
+</p>
+
+{% else %}
+<p>Salary benchmark unavailable.</p>
+{% endif %}
+
+</div>
+{% endif %}
+{% endfor %}
+
+{% else %}
+{% for line in salary.splitlines() %}
+<p>{{ line }}</p>
+{% endfor %}
+{% endif %}
+
+<p style="font-size:14px;color:#cbd5e1;">
+Indicative annual salary benchmarks, not guaranteed
+earnings. Actual compensation varies by location,
+qualification, employer and experience.
+Experience brackets may differ between sources.
+</p>
+
+</div>
+
+{% include "job_market.html" %}
+
 <div class="roadmap-card">
 
-<h2>🛣 AI Career Roadmap</h2>
+<h2>🛣 Career Roadmap</h2>
 
 <p class="roadmap-subtitle">
 
-Follow this learning path to become a successful
-<b>{{ career }}</b>.
+Suggested learning path for <b>{{ career }}</b>.
+    {% if goal_analysis and goal_analysis.career != career %}
+    Includes your preferred career: <b>{{ goal_analysis.career }}</b>.
+    {% endif %}
 
 </p>
 
 <div class="timeline">
 
-{% for step in roadmap %}
+{% for step in learning_roadmap %}
 
 <div class="timeline-item">
 
@@ -249,7 +392,9 @@ Follow this learning path to become a successful
 
 <div class="timeline-content">
 
-{{ step }}
+<strong>{{ step.title }}</strong> - {{ step.duration }}
+    <br>{{ step.stage }}
+    <br>{{ step.description }}
 
 </div>
 
@@ -261,6 +406,12 @@ Follow this learning path to become a successful
 
 </div>
 
+<div class="result-card"><h3>Personalized Projects</h3><ul class="list">{% for project in learning_projects %}<li>
+    <strong>{{ project.title }}</strong> - {{ project.difficulty }}
+    <br>{{ project.description }}
+    <br>Target skills: {{ project.skills | join(', ') }}
+    <br>Deliverable: {{ project.deliverable }}
+    </li>{% endfor %}</ul></div>
 <div class="button-group">
 
 <a href="/prediction">
@@ -285,6 +436,7 @@ Follow this learning path to become a successful
 
 </div>
 
+<script>document.querySelectorAll("[data-score]").forEach(el => { el.style.width = Math.max(0, Math.min(100, Number(el.dataset.score))) + "%"; });</script>
 </body>
 
 </html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Guidance | Career Twin AI</title>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: #f8fafc;
+            font-family: Arial, sans-serif;
+            line-height: 1.7;
+        }
+        main {
+            max-width: 1000px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+        section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        h1, h2 { color: #38bdf8; }
+        p, li { color: #cbd5e1; }
+        a { color: #38bdf8; }
+        .button {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+        progress {
+            width: 100%;
+            height: 20px;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+
+    <h1>Career Twin AI</h1>
+    <h2>Beginner Career Guidance</h2>
+
+    <section>
+        <p><strong>Student:</strong> {{ name }}</p>
+        <p><strong>Branch:</strong> {{ branch }}</p>
+
+        <h2>Insufficient Skill Evidence</h2>
+
+        <p>
+            Your current selected skills do not provide
+            enough evidence for a supported career recommendation.
+            You can explore learning opportunities and
+            reassess your skills as you develop them.
+        </p>
+
+        <p>No career recommendation has been assigned.</p>
+    </section>
+
+    {% if goal_analysis %}
+
+    <section>
+        <h2>Preferred Career: {{ goal_analysis.career }}</h2>
+
+        <p>Core Skill Coverage: {{ goal_analysis.readiness }}%</p>
+
+        <progress
+            value="{{ goal_analysis.readiness }}"
+            max="100">
+        </progress>
+
+        <p>
+            Covered core groups:
+            {{ goal_analysis.covered_groups }} /
+            {{ goal_analysis.total_groups }}
+        </p>
+
+        <p>
+            Coverage reflects selected skills,
+            not professional proficiency.
+        </p>
+
+        <h3>Matched Skills</h3>
+
+        <ul>
+            {% for skill in goal_analysis.matched %}
+            <li>{{ skill }}</li>
+            {% else %}
+            <li>No matching skills selected.</li>
+            {% endfor %}
+        </ul>
+
+        <h3>Missing Core Skills</h3>
+
+        <ul>
+            {% for skill in goal_analysis.missing %}
+            <li>{{ skill }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section>
+        <h2>Optional Skills to Learn</h2>
+    <p>{{ goal_analysis.optional_missing | join(', ') or 'None' }}</p>
+    <h2>Known Optional Skills</h2>
+    <p>{{ goal_analysis.optional_known | join(', ') or 'None' }}</p>
+    <h2>Suggested Learning Resources</h2>
+
+        {% for course in courses %}
+        <h3>{{ course.title }}</h3>
+        <p>{{ course.description }}</p>
+        <p>{{ course.priority }} | {{ course.provider }}</p>
+
+        {% if course.link %}
+        <a href="{{ course.link }}"
+           target="_blank"
+           rel="noopener noreferrer">
+            Explore learning resource
+        </a>
+        {% endif %}
+
+        {% endfor %}
+    </section>
+
+    <section>
+        <h2>Preferred Career Roadmap</h2>
+
+        {% for item in roadmap %}
+        <h3>{{ loop.index }}. {{ item.title }}</h3>
+        <p>{{ item.stage }} | {{ item.duration }}</p>
+        <p>{{ item.description }}</p>
+        {% endfor %}
+    </section>
+
+    <section>
+        <h2>Practice Projects</h2>
+
+        {% for project in projects %}
+        <h3>{{ project.title }}</h3>
+        <p>{{ project.description }}</p>
+    <p>Difficulty: {{ project.difficulty }}</p>
+    <p>Estimated duration: {{ project.duration }}</p>
+    <p>Target skills: {{ project.skills | join(', ') }}</p>
+    <p>Deliverable: {{ project.deliverable }}</p>
+        {% endfor %}
+    </section>
+
+    {% else %}
+
+    <section>
+        <h2>Explore Your Engineering Branch</h2>
+
+        <p>Examples of technical skills you can explore:</p>
+
+        <ul>
+            {% for skill in available_skills %}
+            <li>{{ skill }}</li>
+            {% endfor %}
+        </ul>
+
+        <p>
+            Explore your interests, practise foundational
+            skills and consider selecting a preferred career
+            in your next assessment.
+        </p>
+    </section>
+
+    {% endif %}
+
+    <a class="button" href="/prediction">
+        Retake Assessment
+    </a>
+
+    <a class="button" href="/dashboard">
+        Dashboard
+    </a>
+
+    <a class="button" href="{{ url_for('download_report') }}">
+        Download Guidance PDF
+    </a>
+
+</main>
+</body>
+</html>

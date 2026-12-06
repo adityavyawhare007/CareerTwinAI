@@ -49,6 +49,8 @@
         </p>
 
 <form action="/register" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
 
     <label>Full Name</label>
 

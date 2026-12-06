@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Feedback | CareerTwinAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/feedback.css') }}">
+
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <a href="{{ url_for('dashboard') }}" class="brand">
+        CareerTwinAI
+    </a>
+
+    <nav>
+        <a href="{{ url_for('dashboard') }}">
+            Dashboard
+        </a>
+    </nav>
+
+</header>
+
+<main class="feedback-container">
+
+    <section class="page-heading">
+
+        <h1>&#128172; User Feedback</h1>
+
+        <p>
+            Share your experience and help us improve CareerTwinAI.
+        </p>
+
+    </section>
+
+    {% if success %}
+
+    <div class="message success-message">
+        Thank you! Your feedback has been saved successfully.
+    </div>
+
+    {% endif %}
+
+    {% if error %}
+
+    <div class="message error-message">
+        {{ error }}
+    </div>
+
+    {% endif %}
+
+    {% if feedback.get('status') %}
+
+    <section class="feedback-card">
+
+        <div class="section-heading">
+
+            <h2>Feedback Status</h2>
+
+            <span class="status-badge
+                         {{ feedback.get('status', 'Pending') | lower }}">
+
+                {{ feedback.get('status', 'Pending') }}
+
+            </span>
+
+        </div>
+
+        {% if feedback.get('status') == 'Pending' %}
+
+        <p class="muted">
+            Your feedback has been submitted and is awaiting review.
+        </p>
+
+        {% elif feedback.get('status') == 'Reviewed' %}
+
+        <p class="muted">
+            The administrator has reviewed your feedback.
+            Thank you for sharing your experience.
+        </p>
+
+        {% elif feedback.get('status') == 'Responded' %}
+
+        <div class="admin-reply">
+
+            <h3>&#128737; Administrator Response</h3>
+
+            <p>{{ feedback.get('admin_response', '') }}</p>
+
+            {% if feedback.get('reviewed_at') %}
+
+            <small>
+                Responded on:
+                {{ feedback.get('reviewed_at') }} UTC
+            </small>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    {% endif %}
+
+    <form method="POST"
+          action="{{ url_for('feedback.user_feedback') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <section class="feedback-card">
+
+            <h2>Personal Information</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="full_name">Full Name</label>
+
+                    <input type="text"
+                           id="full_name"
+                           value="{{ user.full_name }}"
+                           readonly>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="email">Email Address</label>
+
+                    <input type="email"
+                           id="email"
+                           value="{{ user.email }}"
+                           readonly>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="feedback-card">
+
+            <h2>Rate Your Experience</h2>
+
+            <p class="muted">
+                Select a rating from 1 to 5 stars.
+            </p>
+
+            {% set ratings = [
+                (
+                    'overall_rating',
+                    'Overall Experience',
+                    'How satisfied are you with CareerTwinAI overall?'
+                ),
+                (
+                    'career_rating',
+                    'Career Recommendation Satisfaction',
+                    'How useful are the career recommendations?'
+                ),
+                (
+                    'usability_rating',
+                    'Ease of Use',
+                    'How easy is it to use the website?'
+                )
+            ] %}
+
+            {% for field, title, description in ratings %}
+
+            <fieldset class="rating-group">
+
+                <legend>{{ title }}</legend>
+
+                <p>{{ description }}</p>
+
+                <div class="star-rating">
+
+                    {% for value in [5, 4, 3, 2, 1] %}
+
+                    <input type="radio"
+                           id="{{ field }}_{{ value }}"
+                           name="{{ field }}"
+                           value="{{ value }}"
+                           {% if feedback.get(field, 0) | int == value %}
+                           checked
+                           {% endif %}
+                           required>
+
+                    <label for="{{ field }}_{{ value }}"
+                           title="{{ value }} out of 5 stars"
+                           aria-label="{{ value }} out of 5 stars">
+
+                        &#9733;
+
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="rating-scale">
+                    <span>1 - Poor</span>
+                    <span>5 - Excellent</span>
+                </div>
+
+            </fieldset>
+
+            {% endfor %}
+
+        </section>
+
+        <section class="feedback-card">
+
+            <h2>Additional Feedback</h2>
+
+            <div class="form-group">
+
+                <label>
+                    Which features did you find most useful?
+                </label>
+
+                
+                <p class="muted">
+                    Select one or more features (Optional).
+                </p>
+
+                <div class="feature-checkbox-grid">
+
+                    {% for feature in features %}
+
+                    <label class="feature-checkbox">
+
+                        <input type="checkbox"
+                               name="useful_feature"
+                               value="{{ feature }}"
+                               {% if feature in selected_features %}
+                               checked
+                               {% endif %}>
+
+                        <span>{{ feature }}</span>
+
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+    
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="suggestions">
+                    Suggestions for Improvement
+                </label>
+
+                <textarea id="suggestions"
+                          name="suggestions"
+                          rows="5"
+                          maxlength="1000"
+                          placeholder="Tell us what you liked or what we can improve...">{{ feedback.get('suggestions', '') }}</textarea>
+
+                <small class="muted">
+                    Optional - Maximum 1000 characters.
+                    Please do not include passwords or sensitive information.
+                </small>
+
+            </div>
+
+            <fieldset class="recommend-group">
+
+                <legend>
+                    Would you recommend CareerTwinAI to others?
+                </legend>
+
+                <div class="recommend-options">
+
+                    {% for option in ['Yes', 'No', 'Maybe'] %}
+
+                    <label class="radio-option">
+
+                        <input type="radio"
+                               name="recommend"
+                               value="{{ option }}"
+                               {% if feedback.get('recommend') == option %}
+                               checked
+                               {% endif %}
+                               required>
+
+                        {{ option }}
+
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+
+            </fieldset>
+
+        </section>
+
+        <section class="privacy-note">
+
+            <strong>Privacy Notice</strong>
+
+            <p>
+                Your feedback, name and email address are visible
+                to authorized administrators. Feedback is not
+                publicly displayed.
+            </p>
+
+            <p>
+                Administrators may review your feedback without
+                sending a response.
+            </p>
+
+            {% if feedback.get('status') %}
+
+            <p>
+                Changing your submitted feedback will reset its
+                review status and clear the previous administrator
+                response.
+            </p>
+
+            {% endif %}
+
+        </section>
+
+        <div class="form-actions">
+
+            <button type="submit" class="primary-button">
+
+                {% if feedback.get('status') %}
+
+                    Update Feedback
+
+                {% else %}
+
+                    Submit Feedback
+
+                {% endif %}
+
+            </button>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="secondary-button">
+
+                Back to Dashboard
+
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+<footer>
+    CareerTwinAI | Intelligent Career Guidance System
+</footer>
+
+</body>
+</html>

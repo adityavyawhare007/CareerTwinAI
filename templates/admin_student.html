@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Student Details | CareerTwinAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin.css') }}">
+
+
+
+<style id="secure-logout-visibility">
+    button.logout-btn,
+    button.secure-logout,
+    form[action$="/logout"] button {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        cursor: pointer;
+    }
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <h2>CareerTwinAI | Student Details</h2>
+
+    <nav>
+
+        <a href="{{ url_for('admin.admin_dashboard') }}">
+            Admin Dashboard
+        </a>
+
+        <form method="POST" action="/logout" style="display:inline; margin:0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="secure-logout">Logout</button></form>
+
+    </nav>
+
+</header>
+
+<main>
+
+    <h1>Student Assessment History</h1>
+
+    <section class="panel">
+
+        <h2>Student Information</h2>
+
+        <p><strong>Student ID:</strong> {{ student[0] }}</p>
+
+        <p><strong>Full Name:</strong> {{ student[1] }}</p>
+
+        <p><strong>Education:</strong> {{ student[2] }}</p>
+
+        <p><strong>Total Assessments:</strong>
+            {{ total_assessments }}
+        </p>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Previous Career Assessments</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Sr. No.</th>
+                        <th>Recommended Career</th>
+                        <th>Date and Time (UTC)</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for career, date in assessments %}
+
+                    <tr>
+
+                        <td>{{ loop.index }}</td>
+                        <td>{{ career }}</td>
+                        <td>{{ date }}</td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="3">
+                            No assessment records available.
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="subtitle">
+            Showing up to 100 recent assessments.
+        </p>
+
+    </section>
+
+</main>
+
+</body>
+
+</html>

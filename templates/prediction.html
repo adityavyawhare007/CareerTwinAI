@@ -91,7 +91,10 @@
 
         </p>
 
+        {% if error %}<p role="alert" class="assessment-error">{{ error }}</p>{% endif %}
         <form action="/predict" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
 
             <div class="form-grid">
 
@@ -115,91 +118,59 @@
                         type="number"
                         name="percentage"
                         min="0"
-                        max="100"
+                        max="100" step="0.01"
                         placeholder="Enter Percentage"
                         required>
 
                 </div>
 
                 <div>
-
-                    <label>🎓 Education</label>
-
-                    <select name="education" required>
-
-    <option value="Diploma CSE">
-        Diploma Computer Engineering (CSE)
-    </option>
-
-</select>
-
-                </div>
-
-                <div>
-
-                    <label>📚 Favorite Subject</label>
-
-                    <select name="favorite_subject" required>
-
-                        <option>Python</option>
-                        <option>Java</option>
-                        <option>HTML CSS JS</option>
-                        <option>SQL</option>
-                        <option>Cyber Security</option>
-                        <option>Networking</option>
-                        <option>Cloud Computing</option>
-                        <option>Testing</option>
-                        <option>UI UX</option>
-
+                    <label for="branch">🎓 Engineering Branch</label>
+                    <select name="branch" id="branch" required>
+                        {% for branch in branch_data %}
+                        <option value="{{ branch }}">{{ branch }}</option>
+                        {% endfor %}
                     </select>
-
                 </div>
-
                 <div>
+                    <label for="favorite_subject">📚 Favorite Subject</label>
+                    <select name="favorite_subject" id="favorite_subject" required></select>
+                </div>
+                <div class="full-width">
+                    <label>💻 Technical Skills</label>
+                    
+<input
+    type="search"
+    id="skill_search"
+    placeholder="Search technical skills..."
+    autocomplete="off"
+    aria-label="Search technical skills">
 
-                    <label>💻 Programming Skill</label>
+<p id="skill_count" aria-live="polite"
+   style="font-size:13px; margin:8px 0;">
+    0 skills selected
+</p>
 
-                    <select name="programming_skill" required>
+<div style="max-height:280px; overflow-y:auto; padding:5px;">
+    <div id="technical_skills" class="skill-grid"></div>
+</div>
 
-                        <option>Excellent</option>
-                        <option>Good</option>
-
-                    </select>
+<p id="no_skill_results" hidden>
+    No matching skills found.
+</p>
 
                 </div>
-
+                <div class="full-width">
+                    <label for="other_skills">Other Skills (Optional)</label>
+                    <input id="other_skills" name="other_skills" maxlength="300" placeholder="Separate skills with commas">
+                </div>
                 <div>
-
-                    <label>🗄 Database Knowledge</label>
-
-                    <select name="database_skill">
-
-                        <option>Advanced</option>
-                        <option>Intermediate</option>
-                        <option>Beginner</option>
-                        <option>None</option>
-
+                    <label>💻 Technical Skill Level</label>
+                    <select name="technical_skill_level" required>
+                        <option>Beginner</option><option>Average</option><option>Good</option><option>Excellent</option>
                     </select>
-
                 </div>
-
                 <div>
-
-                    <label>🌐 Web Development</label>
-
-                    <select name="web_skill">
-
-                        <option>Advanced</option>
-                        <option>Intermediate</option>
-                        <option>Beginner</option>
-                        <option>None</option>
-
-                    </select>
-
-                </div>
-
-                                <div>
-
                     <label>🗣 Communication</label>
 
                     <select name="communication" required>
@@ -257,20 +228,7 @@
 
                     <label>❤️ Interest</label>
 
-                    <select name="interest" required>
-
-                        <option>Artificial Intelligence</option>
-                        <option>Software Development</option>
-                        <option>Web Development</option>
-                        <option>Database</option>
-                        <option>Data Science</option>
-                        <option>Security</option>
-                        <option>Networking</option>
-                        <option>Cloud</option>
-                        <option>Software Testing</option>
-                        <option>Design</option>
-
-                    </select>
+                    <select name="interest" id="interest" required></select>
 
                 </div>
 
@@ -292,19 +250,7 @@
 
                     <label>🎯 Career Goal</label>
 
-                    <select name="career_goal">
-
-                        <option>AI Engineer</option>
-                        <option>Software Engineer</option>
-                        <option>Web Developer</option>
-                        <option>Data Analyst</option>
-                        <option>Cyber Security Analyst</option>
-                        <option>Cloud Engineer</option>
-                        <option>Network Engineer</option>
-                        <option>UI UX Designer</option>
-                        <option>QA Engineer</option>
-
-                    </select>
+                    <select name="career_goal" id="career_goal"></select>
 
                 </div>
 
@@ -336,7 +282,78 @@
 
 </div>
 
+<script id="branch-data" type="application/json">{{ branch_data | tojson }}</script>
 <script src="{{ url_for('static', filename='js/prediction.js') }}"></script>
+
+
+<script>
+(function () {
+
+    const search = document.getElementById("skill_search");
+    const grid = document.getElementById("technical_skills");
+    const count = document.getElementById("skill_count");
+    const empty = document.getElementById("no_skill_results");
+    const branch = document.getElementById("branch");
+
+    function updateSkills() {
+
+        const query = search.value.trim().toLowerCase();
+
+        const boxes = grid.querySelectorAll(
+            'input[type="checkbox"]'
+        );
+
+        let selected = 0;
+        let visible = 0;
+
+        boxes.forEach(function (box) {
+
+            if (box.checked) {
+                selected++;
+            }
+
+            const item = Array.from(grid.children).find(
+                child => child.contains(box)
+            );
+
+            const matches =
+                box.value.toLowerCase().includes(query);
+
+            if (item) {
+                item.style.display = matches ? "" : "none";
+            }
+
+            if (matches) {
+                visible++;
+            }
+
+        });
+
+        count.textContent =
+            selected + " of " + boxes.length + " skills selected";
+
+        empty.hidden = visible !== 0;
+
+    }
+
+    search.addEventListener("input", updateSkills);
+
+    grid.addEventListener("change", updateSkills);
+
+    branch.addEventListener("change", function () {
+        search.value = "";
+        updateSkills();
+    });
+
+    new MutationObserver(updateSkills).observe(grid, {
+        childList: true,
+        subtree: true
+    });
+
+    updateSkills();
+
+})();
+</script>
 
 </body>
 

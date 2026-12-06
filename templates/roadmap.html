@@ -1,25 +1,32 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Learning Roadmap</title>
+<title>Learning Roadmap | Career Twin AI</title>
 
 <link rel="stylesheet"
-href="{{ url_for('static',filename='css/roadmap.css') }}">
+href="{{ url_for('static', filename='css/roadmap.css') }}">
 
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
 rel="stylesheet">
-
 </head>
 
 <body>
 
 <div class="container">
 
-<h1>🛣 {{ career }} Roadmap</h1>
+<h1>🛣️ Personalized Career Roadmap</h1>
+
+<p>Recommended career: {{ career }}</p>
+{% set goal = session.get('report', {}).get('goal_analysis') %}
+{% if goal and goal.career != career %}
+<p>Preferred career: {{ goal.career }}</p>
+{% endif %}
+
+
+<p>Learning durations are approximate estimates.</p>
 
 <div class="timeline">
 
@@ -28,14 +35,27 @@ rel="stylesheet">
 <div class="item">
 
 <div class="number">
-
 {{ loop.index }}
-
 </div>
 
 <div class="content">
 
-{{ step }}
+<h3>{{ step.title }}</h3>
+
+<p><b>Stage:</b> {{ step.stage }}</p>
+
+<p><b>Estimated Duration:</b> {{ step.duration }}</p>
+
+<p>{{ step.description }}</p>
+
+{% if step.priority %}
+<p><b>Priority:</b> {{ step.priority }}</p>
+{% endif %}
+
+{% if step.alternatives %}
+<p><b>Alternative Skills:</b>
+{{ step.alternatives | join(', ') }}</p>
+{% endif %}
 
 </div>
 
@@ -45,18 +65,11 @@ rel="stylesheet">
 
 </div>
 
-<a href="/dashboard">
-
-<button>
-
-⬅ Dashboard
-
-</button>
-
+<a href="{{ url_for('dashboard') }}">
+<button>⬅ Back to Dashboard</button>
 </a>
 
 </div>
 
 </body>
-
 </html>

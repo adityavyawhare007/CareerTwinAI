@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Courses | Career Twin AI</title>
@@ -23,13 +21,17 @@ rel="stylesheet">
 
 <div class="header">
 
-<h1>📚 AI Recommended Courses</h1>
+<h1>📚 Personalized Learning Resources</h1>
 
-<p>
+<p>Learning resources for {{ career }}.</p>
+{% set goal = session.get('report', {}).get('goal_analysis') %}
+{% if goal and goal.career != career %}
+<p>Preferred career: {{ goal.career }}</p>
+{% endif %}
 
-Learn the most important skills recommended by Career Twin AI.
 
-</p>
+<p>Recommended topics address core skill gaps. Optional topics support additional development.</p>
+    <p>Check the provider for availability, fees and certification details.</p>
 
 </div>
 
@@ -39,35 +41,41 @@ Learn the most important skills recommended by Career Twin AI.
 
 <div class="course-card">
 
-<h2>
+<h2>{{ course.title }}</h2>
 
-{{ course.title }}
+<p><b>Priority:</b> {{ course.priority }}</p>
 
-</h2>
+<p><b>Provider:</b> {{ course.provider }}</p>
 
-<p class="rating">
+<p><b>Level:</b> {{ course.level }}</p>
 
-{{ course.rating }}
+<p><b>Learning Pace:</b> {{ course.duration }}</p>
 
-</p>
+<p><b>Cost:</b> {{ course.cost }}</p>
 
-<p>
+<p>{{ course.description }}</p>
 
-{{ course.description }}
+{% if course.alternatives %}
+<p><b>Alternative Skills:</b>
+{{ course.alternatives | join(', ') }}</p>
+{% endif %}
 
-</p>
+<p><b>Resource Type:</b> {{ course.link_type }}</p>
 
-<a href="{{ course.link }}" target="_blank">
+<p><b>Learning Topic:</b> {{ course.search_topic }}</p>
 
-<button>
+<a href="{{ course.link }}" target="_blank"
+rel="noopener noreferrer">
 
-🚀 Start Learning
-
-</button>
+<button>🚀 Explore Learning Resource</button>
 
 </a>
 
 </div>
+
+{% else %}
+
+<p>No additional skill gaps identified. Continue practicing your existing skills through projects.</p>
 
 {% endfor %}
 
@@ -75,14 +83,8 @@ Learn the most important skills recommended by Career Twin AI.
 
 <div class="back">
 
-<a href="/dashboard">
-
-<button>
-
-⬅ Back to Dashboard
-
-</button>
-
+<a href="{{ url_for('dashboard') }}">
+<button>⬅ Back to Dashboard</button>
 </a>
 
 </div>
@@ -90,5 +92,4 @@ Learn the most important skills recommended by Career Twin AI.
 </div>
 
 </body>
-
 </html>

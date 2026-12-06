@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Career Assistant | CareerTwinAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/assistant.css') }}">
+
+
+<style id="secure-logout-visibility">
+    button.logout-btn,
+    button.secure-logout,
+    form[action$="/logout"] button {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        cursor: pointer;
+    }
+</style>
+
+</head>
+
+<body>
+
+<header class="navbar">
+
+    <div class="brand">CareerTwinAI</div>
+
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <form method="POST" action="/logout" style="display:inline; margin:0;">
+<input type="hidden" name="csrf_token" value="{{ global_csrf_token() }}">
+<button type="submit" class="secure-logout">Logout</button></form>
+    </nav>
+
+</header>
+
+<main class="container"
+      id="assistant"
+      data-csrf="{{ csrf_token }}"
+      data-questions-url="{{ url_for('chatbot.assistant_questions') }}"
+      data-answer-url="{{ url_for('chatbot.assistant_answer') }}">
+
+    <section class="hero">
+
+        <span class="badge">SMART CAREER GUIDANCE</span>
+
+        <h1>Smart Career Assistant</h1>
+
+        <p>
+            Explore career opportunities, technical skills,
+            interview preparation and personalized guidance.
+        </p>
+
+        <div class="statistics">
+
+            <div class="stat">
+                <strong>12</strong>
+                <span>Engineering Branches</span>
+            </div>
+
+            <div class="stat">
+                <strong>133</strong>
+                <span>Unique Careers</span>
+            </div>
+
+            <div class="stat">
+                <strong>{{ "{:,}".format(total_questions) }}</strong>
+                <span>Predefined Questions</span>
+            </div>
+
+            <div class="stat">
+                <strong>17</strong>
+                <span>Question Categories</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="workspace">
+
+        <div class="panel">
+
+            <h2>Select Your Question</h2>
+
+            <label for="branch">1. Engineering Branch</label>
+
+            <select id="branch">
+
+                <option value="">Select Engineering Branch</option>
+
+                {% for branch in branches %}
+                <option value="{{ branch }}">{{ branch }}</option>
+                {% endfor %}
+
+            </select>
+
+            <label for="category">2. Question Category</label>
+
+            <select id="category" disabled>
+                <option value="">Select Question Category</option>
+            </select>
+
+            <label for="search">3. Search Questions</label>
+
+            <input type="search"
+                   id="search"
+                   placeholder="Search available questions..."
+                   disabled>
+
+            <div id="question-count" class="question-count"></div>
+
+            <div id="question-list" class="question-list">
+
+                <p class="placeholder">
+                    Select your engineering branch to get started.
+                </p>
+
+            </div>
+
+            <div id="custom-section" hidden>
+
+                <label for="custom-question">
+                    Enter Your Own Question
+                </label>
+
+                <textarea id="custom-question"
+                          maxlength="2000"
+                          rows="4"
+                          placeholder="Ask your career-related question...">
+                </textarea>
+
+                <button id="ask-button" class="primary-button">
+                    Get Answer
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="panel answer-panel">
+
+            <div class="answer-header">
+                <h2>Career Assistant Answer</h2>
+                <span class="online-badge">Local Knowledge Mode</span>
+            </div>
+
+            <h3 id="selected-question"></h3>
+
+            <div id="answer" aria-live="polite">
+                Select a question to view its answer.
+            </div>
+
+            <button id="copy-button"
+                    class="primary-button"
+                    hidden>
+                Copy Answer
+            </button>
+
+        </div>
+
+    </section>
+
+    <p class="disclaimer">
+        CareerTwinAI provides educational guidance based on
+        available career profiles and datasets. Recommendations
+        and salary benchmarks do not guarantee employment.
+        Custom questions are limited to supported local knowledge.
+    </p>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
+
+</body>
+</html>
