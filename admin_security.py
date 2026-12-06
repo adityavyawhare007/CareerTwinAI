@@ -1,3 +1,5 @@
+import os
+
 from functools import wraps
 
 from flask import (
@@ -8,6 +10,8 @@ from flask import (
 )
 
 from database_config import database_connection
+
+from password_security import hash_password
 
 
 def initialize_admin_security():
@@ -31,6 +35,59 @@ def initialize_admin_security():
                 DEFAULT 'student'
                 CHECK(role IN ('student', 'admin'))
             """)
+
+    initialize_production_admin()
+
+
+def initialize_production_admin():
+
+    if os.environ.get("APP_ENV") != "production":
+        return
+
+    email = os.environ.get("ADMIN_EMAIL", "").strip()
+
+    password = os.environ.get("ADMIN_PASSWORD", "")
+
+    if not email or not password:
+        return
+
+    if len(password) < 16:
+        raise RuntimeError(
+            "Admin password must contain at least 16 characters."
+        )
+
+    with database_connection() as connection:
+
+        connection.execute("BEGIN IMMEDIATE")
+
+        existing = connection.execute(
+            "SELECT id, role FROM users WHERE email=?",
+            (email,)
+        ).fetchone()
+
+        if existing:
+
+            if existing[1] != "admin":
+                raise RuntimeError(
+                    "Admin email conflicts with an existing student account."
+                )
+
+            return
+
+        connection.execute("""
+            INSERT INTO users
+            (full_name, email, mobile, education, password, role)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            "Administrator",
+            email,
+            "0000000000",
+            "Administrator",
+            hash_password(password),
+            "admin"
+        ))
+
+    print("Production administrator initialized successfully.")
 
 
 def get_user_role(email):
